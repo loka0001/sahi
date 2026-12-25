@@ -226,6 +226,20 @@ def test_lsnms_needs_lsnms() -> None:
         LSNMSPostprocess()(_object_predictions(NMS_PREDS))
 
 
+@pytest.mark.skipif(importlib.util.find_spec("lsnms") is None, reason="lsnms is not installed")
+@pytest.mark.parametrize(
+    "preds, kept",
+    [
+        pytest.param([[0, 0, 10, 10, 0.9, 1], [0, 0, 10, 10, 0.8, 257]], [1, 257], id="ids-256-apart"),
+        pytest.param([[0, 0, 10, 10, 0.9, 257], [0, 0, 10, 10, 0.8, 257]], [257], id="same-class"),
+        pytest.param([], [], id="empty"),
+    ],
+)
+def test_lsnms_keeps_overlapping_boxes_of_different_classes(preds: list, kept: list) -> None:
+    postprocess = LSNMSPostprocess(class_agnostic=False)
+    assert [p.category.id for p in postprocess(_object_predictions(preds))] == kept
+
+
 def test_backend_registry(restore_backend: None) -> None:
     """Every known name can be set and is resolved as is, an unknown one raises."""
     for name in ("numpy", "numba", "torchvision", "auto"):
